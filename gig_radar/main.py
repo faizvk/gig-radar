@@ -88,8 +88,15 @@ def main():
             telegram.send(f"⚠️ Gig Radar {date}: the AI step failed ({ai_errors[0][:200] if ai_errors else 'unknown'}). "
                           "No gigs were marked as seen; they will come back on the next run.")
         else:
+            failed = 0
             for m in report.telegram_messages(date, picks, url):
-                telegram.send(m)
+                try:
+                    telegram.send(m)
+                except Exception as e:  # one bad message must not lose the rest
+                    failed += 1
+                    print(f"[warn] Telegram message failed: {e}", file=sys.stderr)
+            if failed:
+                print(f"[warn] {failed} Telegram message(s) not delivered; full kits are in the digest")
         print("sent to Telegram")
     if use_ai and not ai_ok:
         sys.exit("AI ranking failed: " + "; ".join(ai_errors[:2]))

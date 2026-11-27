@@ -4,6 +4,7 @@ easy to copy on a phone."""
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 
 LIMIT = 4000  # Telegram caps messages at 4096 characters
@@ -22,8 +23,29 @@ def send(text):
         }).encode()
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body,
                                      headers={"Content-Type": "application/json"})
-        urllib.request.urlopen(req, timeout=30).read()
+        _post(req)
         time.sleep(1)
+
+
+def _post(req, tries=4):
+    """Retry network blips and Telegram's rate limit (429 retry_after)."""
+    for attempt in range(tries):
+        try:
+            return urllib.request.urlopen(req, timeout=30).read()
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < tries - 1:
+                try:
+                    wait = json.loads(e.read()).get("parameters", {}).get("retry_after", 5)
+                except Exception:
+                    wait = 5
+                time.sleep(wait + 1)
+                continue
+            raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt < tries - 1:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise
 
 
 def chat_ids():
