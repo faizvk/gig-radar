@@ -128,10 +128,23 @@ def remotive(profile):
             for j in jobs if j["job_type"] in ("contract", "freelance")]
 
 
+def jobicy(profile):
+    jobs = fetch_json("https://jobicy.com/api/v2/remote-jobs?count=100&industry=engineering")["jobs"]
+    out = []
+    for j in jobs:
+        kinds = " ".join(j.get("jobType") or []).lower()
+        if "contract" in kinds or "freelance" in kinds:
+            out.append(gig("jobicy", j["id"], f"{j['jobTitle']} — {j['companyName']}", j["url"],
+                           j.get("jobDescription") or j.get("jobExcerpt"), iso_ts(j.get("pubDate", "")),
+                           kind=kinds, extra={"location": j.get("jobGeo")}))
+    return out
+
+
 SOURCES = {
     "freelancer": freelancer,
     "hn": hn,
     "remotive": remotive,
+    "jobicy": jobicy,
 }
 
 
