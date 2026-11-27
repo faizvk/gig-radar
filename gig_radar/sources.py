@@ -169,6 +169,28 @@ def himalayas(profile):
     return out
 
 
+WWR_FEEDS = [
+    "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss",
+    "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss",
+    "https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss",
+]
+
+
+def wwr(profile):
+    out = []
+    for feed in WWR_FEEDS:
+        root = ET.fromstring(fetch(feed))
+        for item in root.iter("item"):
+            kind = (item.findtext("type") or "").lower()
+            if "contract" not in kind and "freelance" not in kind:
+                continue
+            link = item.findtext("link") or ""
+            ts = time.mktime(time.strptime(item.findtext("pubDate")[:25], "%a, %d %b %Y %H:%M:%S"))
+            out.append(gig("wwr", link.rsplit("/", 1)[-1], item.findtext("title"), link,
+                           item.findtext("description"), ts, kind=kind))
+    return out
+
+
 SOURCES = {
     "freelancer": freelancer,
     "hn": hn,
@@ -176,6 +198,7 @@ SOURCES = {
     "jobicy": jobicy,
     "remoteok": remoteok,
     "himalayas": himalayas,
+    "wwr": wwr,
 }
 
 
