@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -10,6 +11,7 @@ import urllib.request
 BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 GEMINI_URL = BASE + "/{model}:generateContent"
 LIST_URL = BASE + "?pageSize=200"
+TIMEOUT = 180  # seconds per request
 
 
 def enabled():
@@ -59,7 +61,7 @@ def _call(model, body):
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]},
     )
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         data = json.loads(r.read())
     return json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
 
@@ -93,6 +95,12 @@ def ask_json(system, prompt, temperature=0.4, retries=2):
                 if e.code in (429, 500, 503):
                     break  # still busy: next model
                 raise
+            except (TimeoutError, socket.timeout, urllib.error.URLError, ConnectionError) as e:
+                last = e
+                if attempt < retries - 1:
+                    time.sleep(5)
+                    continue
+                break  # slow or unreachable: next model
             except (KeyError, IndexError, json.JSONDecodeError) as e:
                 last = e
                 time.sleep(3)

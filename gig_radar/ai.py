@@ -24,7 +24,7 @@ def _profile_brief(profile):
     return f"Freelancer: {profile['name']} — {profile['headline']}. Based in {profile['location']}.\nOffers:\n{offers}"
 
 
-def rank(gigs, profile, batch=25):
+def rank(gigs, profile, batch=10):
     """Adds fit/win scores and a short verdict to each gig.
     Returns (ranked gigs, list of errors)."""
     errors = []
@@ -36,7 +36,7 @@ def rank(gigs, profile, batch=25):
         chunk = gigs[i:i + batch]
         items = [
             {"i": n, "source": g["source"], "title": g["title"], "budget": g["budget"],
-             "bids": g["extra"].get("bids"), "description": g["description"][:1500]}
+             "bids": g["extra"].get("bids"), "description": g["description"][:800]}
             for n, g in enumerate(chunk)
         ]
         prompt = (

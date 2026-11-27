@@ -45,6 +45,16 @@ class FallbackTest(unittest.TestCase):
             self.assertEqual(llm.ask_json("s", "p"), {"ok": "gemini-3.5-flash"})
             self.assertEqual(c.call_count, 2)
 
+    def test_timeout_moves_to_next_model(self):
+        def fake(model, body):
+            if model == "gemini-3.8-flash":
+                raise TimeoutError("The read operation timed out")
+            return {"ok": model}
+
+        with mock.patch.object(llm, "_list_models", return_value=MODELS), \
+                mock.patch.object(llm, "_call", side_effect=fake), mock.patch("time.sleep"):
+            self.assertEqual(llm.ask_json("s", "p"), {"ok": "gemini-3.5-flash"})
+
 
 if __name__ == "__main__":
     unittest.main()
