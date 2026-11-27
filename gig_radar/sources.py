@@ -140,11 +140,26 @@ def jobicy(profile):
     return out
 
 
+def remoteok(profile):
+    jobs = fetch_json("https://remoteok.com/api")[1:]
+    out = []
+    for j in jobs:
+        tags = [t.lower() for t in j.get("tags") or []]
+        blob = (j.get("position", "") + " " + " ".join(tags)).lower()
+        if not any(k in blob for k in ("contract", "freelance")):
+            continue
+        sal = f"USD {j['salary_min']}–{j['salary_max']}/yr" if j.get("salary_max") else ""
+        out.append(gig("remoteok", j["id"], f"{j['position']} — {j['company']}", j["url"], j.get("description"),
+                       j.get("epoch"), sal, "contract", {"location": j.get("location"), "tags": tags}))
+    return out
+
+
 SOURCES = {
     "freelancer": freelancer,
     "hn": hn,
     "remotive": remotive,
     "jobicy": jobicy,
+    "remoteok": remoteok,
 }
 
 
