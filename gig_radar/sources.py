@@ -118,9 +118,20 @@ def hn(profile):
     return out
 
 
+# --- Remote job boards: keep only contract / freelance roles ----------------
+
+def remotive(profile):
+    jobs = fetch_json("https://remotive.com/api/remote-jobs?category=software-dev&limit=200")["jobs"]
+    return [gig("remotive", j["id"], f"{j['title']} — {j['company_name']}", j["url"], j["description"],
+                iso_ts(j["publication_date"]), j.get("salary", ""), j["job_type"],
+                {"location": j.get("candidate_required_location")})
+            for j in jobs if j["job_type"] in ("contract", "freelance")]
+
+
 SOURCES = {
     "freelancer": freelancer,
     "hn": hn,
+    "remotive": remotive,
 }
 
 
