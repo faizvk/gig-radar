@@ -34,6 +34,12 @@ def main():
 
     with open(os.path.join(ROOT, "profile.json")) as f:
         profile = json.load(f)
+    if os.environ.get("GITHUB_ACTIONS") and not args.dry_run:
+        missing = [k for k in ("GEMINI_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID") if not os.environ.get(k)]
+        if missing:
+            sys.exit(f"Missing secrets: {', '.join(missing)}. Add them under repo Settings → "
+                     "Secrets and variables → Actions → Repository secrets.")
+
     seen = {} if args.dry_run else store.load()
     date = time.strftime("%Y-%m-%d")
 
@@ -67,9 +73,11 @@ def main():
     if args.dry_run:
         return
 
-    for g in shortlist[: args.rank_limit]:
-        seen[g["key"]] = int(time.time())
-    store.save(seen)
+    # Only mark gigs as seen once the AI has actually looked at them.
+    if use_ai:
+        for g in shortlist[: args.rank_limit]:
+            seen[g["key"]] = int(time.time())
+        store.save(seen)
 
     if telegram.enabled():
         repo = os.environ.get("GITHUB_REPOSITORY")
