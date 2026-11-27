@@ -88,8 +88,39 @@ def freelancer(profile):
     return out
 
 
+# --- Hacker News: monthly hiring threads ------------------------------------
+# "Who is hiring" posts tagged CONTRACT / FREELANCE / PART-TIME, plus any
+# "SEEKING FREELANCER" posts in the freelancer thread. Posts stay valid all
+# month, so filters.py gives this source a longer age limit.
+
+HN_THREADS = ['"Ask HN: Who is hiring?"', '"Freelancer? Seeking freelancer?"']
+HN_CONTRACT = re.compile(r"\b(contract|contractor|freelance|part[- ]time)\b", re.I)
+
+
+def hn(profile):
+    out = []
+    for title in HN_THREADS:
+        q = urllib.parse.quote(title)
+        hits = fetch_json(f"https://hn.algolia.com/api/v1/search_by_date?query={q}&tags=story,author_whoishiring&hitsPerPage=1")["hits"]
+        if not hits:
+            continue
+        thread = fetch_json(f"https://hn.algolia.com/api/v1/items/{hits[0]['objectID']}")
+        for c in thread.get("children", []):
+            text = strip_html(c.get("text") or "")
+            first = text.split("\n", 1)[0][:160]
+            hiring_freelancer = text.upper().startswith("SEEKING FREELANCER")
+            contract_role = "Who is hiring" in title and HN_CONTRACT.search(first)
+            if not (hiring_freelancer or contract_role):
+                continue
+            out.append(gig("hn", c["id"], first, f"https://news.ycombinator.com/item?id={c['id']}",
+                           text, c.get("created_at_i"), kind="contract",
+                           extra={"author": c.get("author")}))
+    return out
+
+
 SOURCES = {
     "freelancer": freelancer,
+    "hn": hn,
 }
 
 
