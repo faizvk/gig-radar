@@ -15,6 +15,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    environment: first # secrets live in this environment
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
