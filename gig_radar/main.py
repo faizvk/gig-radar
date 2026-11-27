@@ -48,8 +48,10 @@ def main():
     print(f"collected {len(gigs)} · shortlisted {len(shortlist)} · {stats}")
 
     use_ai = llm.enabled() and not args.dry_run
+    ai_ok, ai_errors = False, []
     if use_ai:
-        ranked = ai.rank(shortlist[: args.rank_limit], profile)
+        ranked, ai_errors = ai.rank(shortlist[: args.rank_limit], profile)
+        ai_ok = any(g.get("ai") for g in ranked)
         picks = [g for g in ranked if g["score"] >= args.min_score][: args.top]
         for g in picks:
             try:
@@ -74,7 +76,7 @@ def main():
         return
 
     # Only mark gigs as seen once the AI has actually looked at them.
-    if use_ai:
+    if ai_ok:
         for g in shortlist[: args.rank_limit]:
             seen[g["key"]] = int(time.time())
         store.save(seen)
@@ -82,9 +84,15 @@ def main():
     if telegram.enabled():
         repo = os.environ.get("GITHUB_REPOSITORY")
         url = f"https://github.com/{repo}/blob/main/digests/{date}.md" if repo else ""
-        for m in report.telegram_messages(date, picks, url):
-            telegram.send(m)
+        if use_ai and not ai_ok:
+            telegram.send(f"⚠️ Gig Radar {date}: the AI step failed ({ai_errors[0][:200] if ai_errors else 'unknown'}). "
+                          "No gigs were marked as seen; they will come back on the next run.")
+        else:
+            for m in report.telegram_messages(date, picks, url):
+                telegram.send(m)
         print("sent to Telegram")
+    if use_ai and not ai_ok:
+        sys.exit("AI ranking failed: " + "; ".join(ai_errors[:2]))
 
 
 if __name__ == "__main__":

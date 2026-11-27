@@ -25,7 +25,9 @@ def _profile_brief(profile):
 
 
 def rank(gigs, profile, batch=25):
-    """Adds fit/win scores and a short verdict to each gig."""
+    """Adds fit/win scores and a short verdict to each gig.
+    Returns (ranked gigs, list of errors)."""
+    errors = []
     system = (
         "You rank freelance gigs for one freelancer. Be strict: favour small, well-defined, paid work "
         "the freelancer can finish in under two weeks, with clients who seem real. " + GUARD
@@ -48,6 +50,7 @@ def rank(gigs, profile, batch=25):
             res = llm.ask_json(system, prompt, temperature=0.2)["results"]
         except Exception as e:
             print(f"[warn] ranking failed: {e}")
+            errors.append(str(e))
             res = []
         for r in res:
             if isinstance(r, dict) and isinstance(r.get("i"), int) and 0 <= r["i"] < len(chunk):
@@ -56,7 +59,7 @@ def rank(gigs, profile, batch=25):
     for g in gigs:
         ai = g.get("ai") or {}
         g["score"] = round(0.6 * ai.get("fit", 0) + 0.4 * ai.get("win", 0)) if ai else 0
-    return sorted(gigs, key=lambda g: -g["score"])
+    return sorted(gigs, key=lambda g: -g["score"]), errors
 
 
 def kit(gig, profile):
