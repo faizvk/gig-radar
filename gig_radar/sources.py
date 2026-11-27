@@ -154,12 +154,28 @@ def remoteok(profile):
     return out
 
 
+def himalayas(profile):
+    out = []
+    for offset in (0, 20, 40):
+        data = fetch_json(f"https://himalayas.app/jobs/api?limit=20&offset={offset}")
+        for j in data["jobs"]:
+            if (j.get("employmentType") or "").lower() not in ("contractor", "contract", "freelance", "temporary"):
+                continue
+            sal = f"{j.get('currency') or 'USD'} {j['minSalary']}–{j['maxSalary']}" if j.get("maxSalary") else ""
+            out.append(gig("himalayas", j["guid"], f"{j['title']} — {j['companyName']}", j["applicationLink"],
+                           j.get("description") or j.get("excerpt"), j.get("pubDate"), sal,
+                           j.get("employmentType"), {"location": j.get("locationRestrictions")}))
+        time.sleep(1)
+    return out
+
+
 SOURCES = {
     "freelancer": freelancer,
     "hn": hn,
     "remotive": remotive,
     "jobicy": jobicy,
     "remoteok": remoteok,
+    "himalayas": himalayas,
 }
 
 
