@@ -16,7 +16,7 @@ def enabled():
     return bool(os.environ.get("GEMINI_API_KEY"))
 
 
-_model = None
+_models = None
 
 
 def _list_models():
@@ -25,58 +25,75 @@ def _list_models():
         return json.loads(r.read()).get("models", [])
 
 
-def pick_model():
-    """Use GEMINI_MODEL if set, else the newest Flash text model the key can use.
-    Model names get retired, so this avoids hard-coding one."""
-    global _model
-    if _model:
-        return _model
-    if os.environ.get("GEMINI_MODEL"):
-        _model = os.environ["GEMINI_MODEL"]
-        return _model
+def _version(name):
+    return [float(x) for x in re.findall(r"\d+(?:\.\d+)?", name)] or [0.0]
+
+
+def models():
+    """Models to try, best first. GEMINI_MODEL (if set) goes first; then
+    standard Flash models newest first, then Flash-Lite as a last resort.
+    Model names get retired, so nothing is hard-coded."""
+    global _models
+    if _models is not None:
+        return _models
     names = [m["name"].split("/", 1)[-1] for m in _list_models()
              if "generateContent" in m.get("supportedGenerationMethods", [])]
-    skip = ("lite", "image", "tts", "audio", "live", "embedding", "thinking", "exp", "preview", "8b")
-    flash = [n for n in names if "flash" in n and not any(x in n for x in skip)]
-    candidates = flash or [n for n in names if "flash" in n] or names
-    if not candidates:
-        raise RuntimeError("No Gemini model available for this API key")
-
-    def version(n):
-        nums = re.findall(r"\d+(?:\.\d+)?", n)
-        return [float(x) for x in nums] or [0.0]
-
-    _model = max(candidates, key=lambda n: (version(n), "latest" not in n))
-    print(f"[info] using Gemini model {_model}")
-    return _model
+    skip = ("image", "tts", "audio", "live", "embedding", "thinking", "exp", "preview", "8b")
+    usable = [n for n in names if "flash" in n and not any(x in n for x in skip)]
+    usable.sort(key=lambda n: ("lite" in n, [-v for v in _version(n)], "latest" in n))
+    pinned = os.environ.get("GEMINI_MODEL")
+    _models = ([pinned] if pinned else []) + [n for n in usable if n != pinned]
+    if not _models:
+        raise RuntimeError("No Gemini Flash model available for this API key")
+    print(f"[info] Gemini models to try: {', '.join(_models[:4])}")
+    return _models
 
 
-def ask_json(system, prompt, temperature=0.4, retries=3):
-    model = pick_model()
-    body = {
-        "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"},
-    }
+def pick_model():
+    return models()[0]
+
+
+def _call(model, body):
     req = urllib.request.Request(
         GEMINI_URL.format(model=model),
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]},
     )
-    for attempt in range(retries):
-        try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                data = json.loads(r.read())
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            return json.loads(text)
-        except urllib.error.HTTPError as e:
-            # 429 = free-tier rate limit; back off and retry.
-            if e.code in (429, 500, 503) and attempt < retries - 1:
-                time.sleep(20 * (attempt + 1))
-                continue
-            raise
-        except (KeyError, IndexError, json.JSONDecodeError):
-            if attempt < retries - 1:
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = json.loads(r.read())
+    return json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+
+
+def ask_json(system, prompt, temperature=0.4, retries=2):
+    """Try each model in turn; on overload/rate-limit/not-found, retry with
+    backoff and then fall through to the next model. A model that works is
+    moved to the front for the rest of the run."""
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"},
+    }
+    last = None
+    for model in list(models()):
+        for attempt in range(retries):
+            try:
+                out = _call(model, body)
+                if _models[0] != model:
+                    _models.remove(model)
+                    _models.insert(0, model)
+                    print(f"[info] switched to Gemini model {model}")
+                return out
+            except urllib.error.HTTPError as e:
+                last = e
+                if e.code == 404:
+                    break  # model retired: next model
+                if e.code in (429, 500, 503) and attempt < retries - 1:
+                    time.sleep(15 * (attempt + 1))
+                    continue
+                if e.code in (429, 500, 503):
+                    break  # still busy: next model
+                raise
+            except (KeyError, IndexError, json.JSONDecodeError) as e:
+                last = e
                 time.sleep(3)
-                continue
-            raise
+    raise last or RuntimeError("Gemini call failed")
