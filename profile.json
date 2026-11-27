@@ -1,0 +1,64 @@
+{
+  "name": "Faiz Zubair",
+  "headline": "Full-stack engineer building AI agent tools (MCP), AI chatbots and Next.js apps",
+  "location": "Kerala, India (IST, overlaps EU mornings and US evenings)",
+  "links": {
+    "portfolio": "https://portfolio-eta-lemon-42.vercel.app/",
+    "github": "https://github.com/faizvk",
+    "linkedin": "https://www.linkedin.com/in/faiz-zubair-vadakkayil"
+  },
+  "offers": [
+    {
+      "id": "ai-chatbot",
+      "name": "AI chatbot for your website",
+      "pitch": "A chatbot trained on your own content (Gemini, OpenAI or Claude), embedded on your site in a few days.",
+      "proof": "Built the AI assistant on my portfolio site (Gemini, serverless, rate-limited).",
+      "price_inr": [10000, 25000],
+      "price_usd": [150, 400],
+      "days": [3, 5]
+    },
+    {
+      "id": "mcp-server",
+      "name": "MCP server: connect your product to Claude, ChatGPT and Cursor",
+      "pitch": "Turn your API into tools AI assistants can use, with OAuth sign-in and permission checks.",
+      "proof": "Built production MCP tools at Synup with OAuth and in-chat cards, and listed the server on 16 AI marketplaces.",
+      "price_inr": [20000, 50000],
+      "price_usd": [300, 800],
+      "days": [5, 10]
+    },
+    {
+      "id": "nextjs-web",
+      "name": "Next.js / React web app, landing page or bug fixes",
+      "pitch": "Fast, responsive Next.js or React work: new pages, dashboards, fixes and performance.",
+      "proof": "Shipped Next.js and React products at Synup; NexKart e-commerce and Promptive AI SaaS on my GitHub.",
+      "price_inr": [8000, 30000],
+      "price_usd": [120, 500],
+      "days": [2, 7]
+    },
+    {
+      "id": "api-backend",
+      "name": "APIs, webhooks and integrations (FastAPI, Node, Rails)",
+      "pitch": "REST/GraphQL APIs, signed webhooks, third-party integrations and background jobs.",
+      "proof": "Built Synup's signed webhook system with Kafka retries and expanded its public REST API.",
+      "price_inr": [12000, 40000],
+      "price_usd": [200, 600],
+      "days": [3, 10]
+    }
+  ],
+  "skills": [
+    "next.js", "nextjs", "react", "typescript", "javascript", "node", "node.js", "express",
+    "fastapi", "python", "rails", "ruby on rails", "graphql", "rest api", "api",
+    "webhook", "mcp", "model context protocol", "chatbot", "ai agent", "llm", "openai",
+    "gpt", "gemini", "claude", "langchain", "rag", "postgres", "postgresql", "mongodb",
+    "redis", "supabase", "prisma", "tailwind", "vercel", "stripe", "razorpay", "mern",
+    "full stack", "full-stack", "web app", "dashboard", "integration", "automation", "scraper"
+  ],
+  "avoid": [
+    "wordpress only", "shopify theme", "logo design", "graphic design", "video editing",
+    "data entry", "unpaid", "equity only", "no budget", "commission only", "php only",
+    "wix", "squarespace", "seo backlinks", "crypto trading bot", "trading bot", "forex", "betting", "casino", "nsfw", "adult"
+  ],
+  "min_budget_usd": 80,
+  "max_freelancer_bids": 60,
+  "max_age_hours": 72
+}
